@@ -1,0 +1,62 @@
+version: '3.8'
+
+networks:
+  crm_network:
+    driver: bridge
+
+volumes:
+  db_storage:
+  n8n_storage:
+  nocodb_storage:
+
+services:
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: crm_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: crm_admin
+      POSTGRES_PASSWORD: CrmSecurePassword2026!
+      POSTGRES_DB: crm_master_db
+    volumes:
+      - db_storage:/var/lib/postgresql/data
+    networks:
+      - crm_network
+    ports:
+      - "5432:5432"
+
+  nocodb:
+    image: nocodb/nocodb:latest
+    container_name: crm_nocodb
+    restart: always
+    environment:
+      NC_DB: "pg://postgres_db:5432?u=crm_admin&p=CrmSecurePassword2026!&d=crm_master_db"
+    volumes:
+      - nocodb_storage:/usr/app/data
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres_db
+    networks:
+      - crm_network
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: crm_n8n
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=postgres_db
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=crm_master_db
+      - DB_POSTGRESDB_USER=crm_admin
+      - DB_POSTGRESDB_PASSWORD=CrmSecurePassword2026!
+      - N8N_ENCRYPTION_KEY=SuperSecretKeyForN8nAutomation2026!
+    volumes:
+      - n8n_storage:/home/node/.n8n
+    depends_on:
+      - postgres_db
+    networks:
+      - crm_network
